@@ -1,13 +1,53 @@
----
-title: Changelog
-repo: infiniboard
----
 # Changelog
 
 All notable changes to Infiniboard. Versions follow [semver](https://semver.org/); dates are
-release dates. Pending work lives in [BACKLOG.md](backlog.md).
+release dates. Pending work lives in [BACKLOG.md](BACKLOG.md).
 
 ## Unreleased
+
+### Added
+- **`/mcp` on the Worker.** The connector is now a remote MCP endpoint (stateless streamable HTTP through
+  Cloudflare's `createMcpHandler`; no Durable Object) with the same five tools, sharing its queue and read code
+  with the REST handlers (`worker/board-tools.js`, `worker/mcp.js`). Accepts an `ibk_` bearer token or a valid
+  Cloudflare Access token; ignores `ALLOW_DEV_AUTH`; `401` with `WWW-Authenticate` for no/bad/revoked tokens, `403`
+  without the grant, `429` past 60 calls a minute; writes are recorded as `mcp:<email>`. Needs `nodejs_compat` and
+  `/mcp` in `run_worker_first` (`wrangler.jsonc`). New dependencies `agents@0.34.1`,
+  `@modelcontextprotocol/server@2.4.0` (+ client peer), `zod@4.6.7`. `tools/verify-mcp.mjs` checks it. The local
+  program stays as the fallback. Not reachable from outside until IB-T6 sets Access up for `/mcp`. [IB-T5]
+
+## 4.5.1 — 2026-11-30
+
+A patch release: what was already fixed on `main` since 4.5.0, plus the "safe ground" cards (IB-T2, IB-T3).
+Verified on `wrangler dev --local` (see SMOKE.md, 2026-11-30). Not deployed; deploying waits on Shehan.
+
+### Fixed
+- **Saving a board that is too big now says so.** The Worker measures every saved value and refuses past
+  1.9 MB with `413 {error:"too_large", code:"value_too_large", bytes, limit}` instead of letting the
+  database throw at its 2 MB row limit; the last good save is untouched. The app shows a red banner at the
+  bottom ("This board could not be saved", with the size) and keeps the scene in the tab. [IB-T3]
+- **Web embeds no longer auto-open the dead hyperlink popup** on the first link (fork edit, rebuilt). [MP-2.5]
+- **Install-as-app behind Access:** the manifest link sends the sign-in cookie. [AOS-41]
+- **Concurrent first sign-in** (two tabs at once) no longer 500s: the Hub's auth file does the user insert
+  with `ON CONFLICT DO NOTHING`. [IB-T2]
+
+### Changed
+- **Sign-in check is the Hub's file.** `worker/lib/hub-auth.js` is copied unedited from the Hub (platform
+  ADR 0001 §6); the Worker's inline copy is gone. The connector-token (`ibk_`) check still runs first; the
+  per-app grant check goes through `requireGrant`. `public/assets/infinity-ui.css` re-synced (contrast and
+  focus-ring fixes of 2026-11-16). [IB-T2]
+- **Board manager shows sizes:** each board's saved size, and the total against the limit (turns red past
+  80%). [IB-T3]
+- **New file keys are strong:** 16 bytes from `crypto.getRandomValues`, url-safe (23 characters with the
+  `f` prefix), replacing `Date.now()` + `Math.random`. Old keys keep working. [IB-T3]
+- **Company account and `board.inf8.app`:** `wrangler.jsonc` targets the company account; shared "Infinity
+  apps" Access team and AUD. [AOS-14]
+
+### Added
+- **Spec CLI** `tools/board-from-spec.mjs` and `tools/spec-to-excalidraw.mjs`: validate a SceneSpec, queue it
+  on a live board, or write a `.excalidraw` file with no server. [P3]
+
+### Fork edits
+- `excalidraw/packages/excalidraw/components/App.tsx` (and its `dist/prod`) — the MP-2.5 embed fix.
 
 ## 4.5.0 — 2026-07-19
 
@@ -197,7 +237,7 @@ the connector skill on MCP, an in-app guide, and the Cloudflare-Access finding f
   redirects token-only API calls to its login page (302) before the Worker runs, so the `ibk_` token
   can't authenticate externally (the in-app bridge + file import are unaffected). The connector code is
   correct (verified against the local Worker). Resolve by adding an Access **service token** or a
-  **bypass** policy for the connector paths — see [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md) §4 and BACKLOG (P1).
+  **bypass** policy for the connector paths — see [AI-CONNECTOR.md](AI-CONNECTOR.md) §4 and BACKLOG (P1).
 - **Embed first-link race** still open (diagnosed; workaround in GUIDE) — needs interactive debugging.
 
 ### Fork edits (require `npm run fork:build`)
@@ -234,7 +274,7 @@ The **Board ⇄ Claude connector** plus a batch of board fixes and CI/deploy har
   `tools/mcp-server.mjs` is a zero-dep stdio **MCP server** (`read_board`, `list_boards`, `draw`,
   `create_board`, `set_active_board`) — add it with `claude mcp add`. Claude's `draw` queues a spec
   (`POST /api/connect/draw`); the app imports it on load / window focus. Setup + limits in
-  [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md). (Real-time-while-both-edit still needs the planned collab DO.)
+  [AI-CONNECTOR.md](AI-CONNECTOR.md). (Real-time-while-both-edit still needs the planned collab DO.)
 - **`window.infiniboard` bridge** (signed-in user, same-origin): READ (`text`/`getScene`/`getCards`),
   DRAW (`draw(spec)`/`addElements`/`loadScene`), CARDS (`addCard`/`addNote`/`updateCard`), BOARDS
   (`boards`/`newBoard`/`useBoard`), `exportScene`.
@@ -244,7 +284,7 @@ The **Board ⇄ Claude connector** plus a batch of board fixes and CI/deploy har
 - **"Import diagram (Claude)"** menu item — open a SceneSpec or `.excalidraw` file.
 - **CLI** `tools/board-from-spec.mjs` (validate / `--push` a spec) and the **`infiniboard-board`**
   Claude skill (author a board from a description — great in Cowork).
-- **Docs:** [GUIDE.md](guide.md) (master usage guide) and [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md).
+- **Docs:** [GUIDE.md](GUIDE.md) (master usage guide) and [AI-CONNECTOR.md](AI-CONNECTOR.md).
 
 ### Added — editor
 - **Separate "Text" colour for shape labels.** A shape's Stroke no longer recolours its bound-text
@@ -356,7 +396,7 @@ The rc.1 features (below) **plus** these fixes and a performance / responsivenes
   FontFamily mark, but confirmed the font run is **dropped on `getMarkdown()`** (notes are stored as
   Markdown, which can't carry font spans) — so it would silently lose the font on close. Reverted;
   needs an HTML/rich storage model or a custom Markdown serializer — backlogged.
-- **Font fetching is documented** in [FONTS.md](https://github.com/msfrox/infiniboard/blob/main/FONTS.md) (Fontsource CDN pattern + where files go).
+- **Font fetching is documented** in [FONTS.md](FONTS.md) (Fontsource CDN pattern + where files go).
 - **Minimap position is now responsive:** bottom-right on desktop (unchanged), **top-right on mobile
   only** (so the bottom tool island doesn't cover it); the resize grip flips to the reachable corner.
 - **Note colour picker:** the preset swatches now have spacing (they were touching).
@@ -465,7 +505,7 @@ vendored Excalidraw fork, but the committed pre-built bundle
 edited — `npm run build` does not run `npm run fork:build`. So the custom colour picker, bundled
 fonts, note format panel, frame fill, and mobile tools dropdown were all written but never made it
 into the deployed app. Rebuilt the fork; all of them are now live. Added a Release checklist to
-[MAINTAINING.md](https://github.com/msfrox/infiniboard/blob/main/MAINTAINING.md) so this can't silently recur.
+[MAINTAINING.md](MAINTAINING.md) so this can't silently recur.
 
 ### Fixed (were "not showing up" — stale fork build)
 - **Custom colour picker** (Palette / Custom tabs, SV square + hue strip). Verified rendering.
