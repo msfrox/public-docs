@@ -1,15 +1,31 @@
----
-title: Changelog
-repo: infiniboard
----
 # Changelog
 
 All notable changes to Infiniboard. Versions follow [semver](https://semver.org/); dates are
-release dates. Pending work lives in [BACKLOG.md](backlog.md).
+release dates. Pending work lives in [BACKLOG.md](BACKLOG.md).
 
 ## Unreleased
 
+### Security
+- **The data route serves only the board's own data.** `/api/data/<tool>` answers only `infiniboard` and
+  `planner`; any other name (for example the Hub's `management`) is a 404 before the data table is read, so an
+  admin without that grant on the Hub cannot read or write it here. [IB-SEC-9]
+- **Writes with no `Origin` from a sister app are refused.** `Sec-Fetch-Site: same-site` now counts as foreign,
+  like `cross-site` (the Hub, the board and InfiniTask are one site). [IB-SEC-8]
+- **Share links can expire from the app.** The share dialog has an "Expires" choice (never, 7 days, 30 days) and
+  says when a link stops working; an expired link is no longer shown as the board's link. [IB-SEC-8]
+- **The Infiniboard grant is checked once for every signed-in route** except `/api/me` (before, only the data
+  route checked it). [IB-SEC-10]
+- **`/api/ai` has the Hub's per-person brake:** 30 calls in 10 minutes, then `429 rate_limited`. [IB-SEC-10]
+- **A suspended (or removed) owner's share links answer 404.** [IB-SEC-10]
+- **Storage clean-up asks the database a fixed number of times** (one query per 90 files, at most 450 files per
+  call) instead of once per file, which on the Free plan's 50 queries per request failed past about 50 files.
+  [IB-SEC-10]
+- **Uploads are refused from their `Content-Length`** before the body is read when it is over the limit. [IB-SEC-10]
+
 ### Added
+- `scripts/token-expiry-backfill.mjs`: a dry-run-only one-off that shows which old connector tokens (made before
+  expiry existed) would get a 90-day expiry, and can write the SQL for review. It never touches a database;
+  applying it needs Shehan's yes. [IB-SEC-10]
 - **`/mcp` on the Worker.** The connector is now a remote MCP endpoint (stateless streamable HTTP through
   Cloudflare's `createMcpHandler`; no Durable Object) with the same five tools, sharing its queue and read code
   with the REST handlers (`worker/board-tools.js`, `worker/mcp.js`). Accepts an `ibk_` bearer token or a valid
@@ -241,7 +257,7 @@ the connector skill on MCP, an in-app guide, and the Cloudflare-Access finding f
   redirects token-only API calls to its login page (302) before the Worker runs, so the `ibk_` token
   can't authenticate externally (the in-app bridge + file import are unaffected). The connector code is
   correct (verified against the local Worker). Resolve by adding an Access **service token** or a
-  **bypass** policy for the connector paths — see [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md) §4 and BACKLOG (P1).
+  **bypass** policy for the connector paths — see [AI-CONNECTOR.md](AI-CONNECTOR.md) §4 and BACKLOG (P1).
 - **Embed first-link race** still open (diagnosed; workaround in GUIDE) — needs interactive debugging.
 
 ### Fork edits (require `npm run fork:build`)
@@ -278,7 +294,7 @@ The **Board ⇄ Claude connector** plus a batch of board fixes and CI/deploy har
   `tools/mcp-server.mjs` is a zero-dep stdio **MCP server** (`read_board`, `list_boards`, `draw`,
   `create_board`, `set_active_board`) — add it with `claude mcp add`. Claude's `draw` queues a spec
   (`POST /api/connect/draw`); the app imports it on load / window focus. Setup + limits in
-  [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md). (Real-time-while-both-edit still needs the planned collab DO.)
+  [AI-CONNECTOR.md](AI-CONNECTOR.md). (Real-time-while-both-edit still needs the planned collab DO.)
 - **`window.infiniboard` bridge** (signed-in user, same-origin): READ (`text`/`getScene`/`getCards`),
   DRAW (`draw(spec)`/`addElements`/`loadScene`), CARDS (`addCard`/`addNote`/`updateCard`), BOARDS
   (`boards`/`newBoard`/`useBoard`), `exportScene`.
@@ -288,7 +304,7 @@ The **Board ⇄ Claude connector** plus a batch of board fixes and CI/deploy har
 - **"Import diagram (Claude)"** menu item — open a SceneSpec or `.excalidraw` file.
 - **CLI** `tools/board-from-spec.mjs` (validate / `--push` a spec) and the **`infiniboard-board`**
   Claude skill (author a board from a description — great in Cowork).
-- **Docs:** [GUIDE.md](guide.md) (master usage guide) and [AI-CONNECTOR.md](https://github.com/msfrox/infiniboard/blob/main/AI-CONNECTOR.md).
+- **Docs:** [GUIDE.md](GUIDE.md) (master usage guide) and [AI-CONNECTOR.md](AI-CONNECTOR.md).
 
 ### Added — editor
 - **Separate "Text" colour for shape labels.** A shape's Stroke no longer recolours its bound-text
@@ -400,7 +416,7 @@ The rc.1 features (below) **plus** these fixes and a performance / responsivenes
   FontFamily mark, but confirmed the font run is **dropped on `getMarkdown()`** (notes are stored as
   Markdown, which can't carry font spans) — so it would silently lose the font on close. Reverted;
   needs an HTML/rich storage model or a custom Markdown serializer — backlogged.
-- **Font fetching is documented** in [FONTS.md](https://github.com/msfrox/infiniboard/blob/main/FONTS.md) (Fontsource CDN pattern + where files go).
+- **Font fetching is documented** in [FONTS.md](FONTS.md) (Fontsource CDN pattern + where files go).
 - **Minimap position is now responsive:** bottom-right on desktop (unchanged), **top-right on mobile
   only** (so the bottom tool island doesn't cover it); the resize grip flips to the reachable corner.
 - **Note colour picker:** the preset swatches now have spacing (they were touching).
@@ -509,7 +525,7 @@ vendored Excalidraw fork, but the committed pre-built bundle
 edited — `npm run build` does not run `npm run fork:build`. So the custom colour picker, bundled
 fonts, note format panel, frame fill, and mobile tools dropdown were all written but never made it
 into the deployed app. Rebuilt the fork; all of them are now live. Added a Release checklist to
-[MAINTAINING.md](https://github.com/msfrox/infiniboard/blob/main/MAINTAINING.md) so this can't silently recur.
+[MAINTAINING.md](MAINTAINING.md) so this can't silently recur.
 
 ### Fixed (were "not showing up" — stale fork build)
 - **Custom colour picker** (Palette / Custom tabs, SV square + hue strip). Verified rendering.
