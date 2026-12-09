@@ -1,8 +1,8 @@
----
-title: Infinity Hub — Backlog
-repo: infinity-hub
----
 # Infinity Hub — Backlog
+
+> **Frozen 9 Dec 2026.** Every line in this file is now an issue on `msfrox/infinity-hub`, word for word;
+> `docs/issue-map.md` maps each old id to its number. Don't edit this file: new work, bugs and ideas are
+> issues (claude-skills `skills/project-playbook/references/issues.md`). It is kept as it was, for history.
 
 _Internal-only (repo root, not published to the site). Started 2026-06-10._
 
