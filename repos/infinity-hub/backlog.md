@@ -1,3 +1,7 @@
+---
+title: Infinity Hub — Backlog
+repo: infinity-hub
+---
 # Infinity Hub — Backlog
 
 > **Frozen 9 Dec 2026.** Every line in this file is now an issue on `msfrox/infinity-hub`, word for word;
